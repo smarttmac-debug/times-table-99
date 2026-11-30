@@ -24,6 +24,9 @@
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
+    html, body, button, input {
+      touch-action: manipulation;
+    }
     body {
       font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
       background:
@@ -36,7 +39,10 @@
     .wrap {
       max-width: 640px;
       margin: 0 auto;
-      padding: 24px 18px 40px;
+      padding-top: max(24px, env(safe-area-inset-top, 0px));
+      padding-right: max(18px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(40px, calc(40px + env(safe-area-inset-bottom, 0px)));
+      padding-left: max(18px, env(safe-area-inset-left, 0px));
     }
     header { text-align: center; margin-bottom: 22px; }
     h1 {
@@ -288,14 +294,12 @@
         type="text"
         inputmode="numeric"
         pattern="[0-9]*"
+        maxlength="3"
         autocomplete="off"
         enterkeyhint="done"
         aria-label="答案">
       <div class="btns" id="actionRow">
-        <button type="button" class="primary" id="checkBtn">對答案</button>
-      </div>
-      <div class="btns hidden" id="nextRow">
-        <button type="button" class="primary" id="nextBtn">下一題</button>
+        <button type="button" class="primary" id="actionBtn">對答案</button>
       </div>
       <div class="feedback" id="feedback"></div>
       <div class="btns" style="margin-top:14px">
@@ -337,7 +341,7 @@
     const answer = el("answer");
     const feedback = el("feedback");
     const actionRow = el("actionRow");
-    const nextRow = el("nextRow");
+    const actionBtn = el("actionBtn");
     const modeSeq = el("modeSeq");
     const modeRand = el("modeRand");
 
@@ -449,17 +453,20 @@
       progress.textContent = "第 " + (index + 1) + " / " + queue.length + " 題";
       question.textContent = item.a + " × " + item.b + " = ?";
       answer.value = "";
-      answer.disabled = false;
+      answer.readOnly = false;
+      actionBtn.disabled = false;
+      actionBtn.textContent = "對答案";
       feedback.className = "feedback";
       feedback.textContent = "";
-      actionRow.classList.remove("hidden");
-      nextRow.classList.add("hidden");
-      nextRow.querySelector("#nextBtn").textContent = index === queue.length - 1 ? "看結果" : "下一題";
       answer.focus();
     }
 
+    function toHalfWidth(raw) {
+      return String(raw).replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+    }
+
     function parseAnswer(raw) {
-      const t = String(raw).trim();
+      const t = toHalfWidth(raw).trim();
       if (!/^\d+$/.test(t)) return null;
       return Number(t);
     }
@@ -471,19 +478,20 @@
       if (typed === null) {
         feedback.className = "feedback show bad";
         feedback.textContent = "請輸入數字";
-        nextRow.classList.add("hidden");
-        actionRow.classList.remove("hidden");
-        answer.disabled = false;
+        answer.readOnly = false;
+        actionBtn.disabled = false;
+        actionBtn.textContent = "對答案";
         answer.focus();
         return;
       }
       revealed = true;
-      answer.disabled = true;
-      actionRow.classList.add("hidden");
+      answer.readOnly = true;
+      answer.focus();
       if (typed === item.product) {
         feedback.className = "feedback show ok";
         feedback.textContent = "答對了！答案是 " + item.product;
-        nextRow.classList.add("hidden");
+        actionBtn.disabled = true;
+        actionBtn.textContent = index === queue.length - 1 ? "看結果" : "下一題";
         autoTimer = setTimeout(() => {
           autoTimer = null;
           nextQuestion();
@@ -491,7 +499,8 @@
       } else {
         feedback.className = "feedback show bad";
         feedback.textContent = "答錯了。正確答案是 " + item.product;
-        nextRow.classList.remove("hidden");
+        actionBtn.disabled = false;
+        actionBtn.textContent = index === queue.length - 1 ? "看結果" : "下一題";
       }
     }
 
@@ -535,21 +544,24 @@
     countSlider.addEventListener("input", syncCount);
     countSlider.addEventListener("change", syncCount);
     syncCount();
+    function onAction() {
+      if (!revealed) reveal();
+      else if (!autoTimer) nextQuestion();
+    }
     startBtn.addEventListener("click", startPractice);
-    el("checkBtn").addEventListener("click", () => reveal());
-    el("nextBtn").addEventListener("click", nextQuestion);
-    el("backBtn").addEventListener("click", () => show("menu"));
+    actionBtn.addEventListener("click", onAction);
+    el("backBtn").addEventListener("click", () => {
+      if (confirm("確定要離開這輪練習嗎？")) show("menu");
+    });
     el("doneBackBtn").addEventListener("click", () => show("menu"));
     el("againBtn").addEventListener("click", startPractice);
     answer.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        if (!revealed) reveal();
-        else if (!autoTimer) nextQuestion();
+        onAction();
       }
     });
 
-    window.buildQuestions = buildQuestions;
     renderTables();
     syncStart();
   </script>
