@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4d3a">
+  <title>九九乘法練習</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1b241f;
+      --muted: #5b675f;
+      --card: #fffdf8;
+      --line: #d9d3c6;
+      --green: #1f4d3a;
+      --green-2: #2d6a50;
+      --gold: #c9a227;
+      --ok: #1b7a4a;
+      --ok-bg: #e6f6ec;
+      --bad: #b42318;
+      --bad-bg: #fdecea;
+      --shadow: 0 10px 30px rgba(31, 77, 58, 0.08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #e7efe8 0%, transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 18px 40px;
+    }
+    header { text-align: center; margin-bottom: 22px; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.7rem, 6vw, 2.2rem);
+      letter-spacing: 0.04em;
+    }
+    .sub { color: var(--muted); font-size: 1rem; margin: 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 18px 24px;
+    }
+    .label {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin: 0 0 12px;
+    }
+    .tables {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chip, .mode, .ghost, .primary, .secondary {
+      min-height: 52px;
+      border-radius: 14px;
+      font-size: 1.15rem;
+    }
+    .chip {
+      background: #f3efe6;
+      color: var(--ink);
+      border: 2px solid transparent;
+    }
+    .chip.on {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .row-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .ghost {
+      background: #efe9db;
+      color: var(--ink);
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .mode {
+      background: #f3efe6;
+      color: var(--ink);
+      border: 2px solid transparent;
+      line-height: 1.25;
+      padding: 8px 10px;
+    }
+    .mode.on {
+      background: #fff8e6;
+      border-color: var(--gold);
+      color: var(--ink);
+    }
+    .primary {
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      font-size: 1.25rem;
+      min-height: 58px;
+    }
+    .primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .hint { color: var(--bad); text-align: center; min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
+    .progress {
+      color: var(--muted);
+      text-align: center;
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+    .q {
+      text-align: center;
+      font-size: clamp(2.4rem, 11vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin: 8px 0 18px;
+    }
+    .answer {
+      width: 100%;
+      font-size: 2rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 14px 12px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    .answer:focus {
+      outline: none;
+      border-color: var(--green-2);
+    }
+    .btns {
+      display: grid;
+      gap: 10px;
+    }
+    .btns-2 { grid-template-columns: 1fr 1fr; }
+    .secondary {
+      background: #efe9db;
+      color: var(--ink);
+    }
+    .feedback {
+      margin-top: 16px;
+      border-radius: 14px;
+      padding: 14px 14px;
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+    .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+    .done-title {
+      text-align: center;
+      font-size: 1.8rem;
+      margin: 8px 0 8px;
+    }
+    .done-sub {
+      text-align: center;
+      color: var(--muted);
+      margin: 0 0 22px;
+      font-size: 1.1rem;
+    }
+    .hidden { display: none !important; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>九九乘法練習</h1>
+      <p class="sub">選好段數與順序，開始練習。不計分。</p>
+    </header>
+
+    <section id="menu" class="card">
+      <p class="label">選擇段數（可多選）</p>
+      <div class="tables" id="tables"></div>
+      <div class="row-actions">
+        <button type="button" class="ghost" id="selectAll">全選</button>
+        <button type="button" class="ghost" id="clearAll">清除</button>
+      </div>
+
+      <p class="label">出題順序</p>
+      <div class="modes">
+        <button type="button" class="mode on" id="modeSeq" data-mode="seq">按照順序</button>
+        <button type="button" class="mode" id="modeRand" data-mode="rand">隨機混合順序</button>
+      </div>
+
+      <button type="button" class="primary" id="startBtn" disabled>開始練習</button>
+      <p class="hint" id="menuHint"></p>
+    </section>
+
+    <section id="quiz" class="card hidden">
+      <p class="progress" id="progress"></p>
+      <div class="q" id="question">7 × 8 = ?</div>
+      <input
+        id="answer"
+        class="answer"
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        autocomplete="off"
+        enterkeyhint="done"
+        aria-label="答案">
+      <div class="btns btns-2" id="actionRow">
+        <button type="button" class="primary" id="checkBtn">對答案</button>
+        <button type="button" class="secondary" id="showBtn">看答案</button>
+      </div>
+      <div class="btns hidden" id="nextRow">
+        <button type="button" class="primary" id="nextBtn">下一題</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div class="btns" style="margin-top:14px">
+        <button type="button" class="secondary" id="backBtn">回選單</button>
+      </div>
+    </section>
+
+    <section id="done" class="card hidden">
+      <h2 class="done-title">這輪練完了</h2>
+      <p class="done-sub" id="doneSub"></p>
+      <div class="btns">
+        <button type="button" class="primary" id="againBtn">再練一次</button>
+        <button type="button" class="secondary" id="doneBackBtn">回選單</button>
+      </div>
+    </section>
+
+    <footer>離線也能練習，不會儲存任何資料。</footer>
+  </div>
+
+  <script>
+    const TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
+    const selected = new Set();
+    let mode = "seq";
+    let queue = [];
+    let index = 0;
+    let revealed = false;
+
+    const el = (id) => document.getElementById(id);
+    const menu = el("menu");
+    const quiz = el("quiz");
+    const done = el("done");
+    const tablesBox = el("tables");
+    const startBtn = el("startBtn");
+    const menuHint = el("menuHint");
+    const progress = el("progress");
+    const question = el("question");
+    const answer = el("answer");
+    const feedback = el("feedback");
+    const actionRow = el("actionRow");
+    const nextRow = el("nextRow");
+    const modeSeq = el("modeSeq");
+    const modeRand = el("modeRand");
+
+    function buildQuestions(tables, order) {
+      const nums = [...tables].map(Number).filter((n) => TABLES.includes(n));
+      nums.sort((a, b) => a - b);
+      const items = [];
+      for (const a of nums) {
+        for (let b = 1; b <= 9; b++) {
+          items.push({ a, b, product: a * b });
+        }
+      }
+      if (order === "rand") shuffle(items);
+      return items;
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function renderTables() {
+      tablesBox.innerHTML = "";
+      TABLES.forEach((n) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (selected.has(n) ? " on" : "");
+        btn.textContent = n;
+        btn.setAttribute("aria-pressed", selected.has(n) ? "true" : "false");
+        btn.addEventListener("click", () => {
+          if (selected.has(n)) selected.delete(n);
+          else selected.add(n);
+          renderTables();
+          syncStart();
+        });
+        tablesBox.appendChild(btn);
+      });
+    }
+
+    function syncStart() {
+      startBtn.disabled = selected.size === 0;
+      menuHint.textContent = selected.size === 0 ? "請至少選一段再開始。" : "";
+    }
+
+    function show(view) {
+      menu.classList.toggle("hidden", view !== "menu");
+      quiz.classList.toggle("hidden", view !== "quiz");
+      done.classList.toggle("hidden", view !== "done");
+    }
+
+    function startPractice() {
+      if (selected.size === 0) {
+        syncStart();
+        return;
+      }
+      queue = buildQuestions([...selected], mode);
+      index = 0;
+      show("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const item = queue[index];
+      revealed = false;
+      progress.textContent = "第 " + (index + 1) + " 題／共 " + queue.length + " 題";
+      question.textContent = item.a + " × " + item.b + " = ?";
+      answer.value = "";
+      answer.disabled = false;
+      feedback.className = "feedback";
+      feedback.textContent = "";
+      actionRow.classList.remove("hidden");
+      nextRow.classList.add("hidden");
+      nextRow.querySelector("#nextBtn").textContent = index === queue.length - 1 ? "看結果" : "下一題";
+      answer.focus();
+    }
+
+    function parseAnswer(raw) {
+      const t = String(raw).trim();
+      if (!/^\d+$/.test(t)) return null;
+      return Number(t);
+    }
+
+    function reveal(kind) {
+      const item = queue[index];
+      const typed = parseAnswer(answer.value);
+      revealed = true;
+      answer.disabled = true;
+      actionRow.classList.add("hidden");
+      nextRow.classList.remove("hidden");
+      if (kind === "show") {
+        feedback.className = "feedback show ok";
+        feedback.textContent = "正確答案是 " + item.product;
+        return;
+      }
+      if (typed === item.product) {
+        feedback.className = "feedback show ok";
+        feedback.textContent = "答對了！答案是 " + item.product;
+      } else if (typed === null) {
+        feedback.className = "feedback show bad";
+        feedback.textContent = "請輸入數字。正確答案是 " + item.product;
+      } else {
+        feedback.className = "feedback show bad";
+        feedback.textContent = "答錯了。正確答案是 " + item.product;
+      }
+    }
+
+    function nextQuestion() {
+      if (index >= queue.length - 1) {
+        el("doneSub").textContent = "一共練習了 " + queue.length + " 題。";
+        show("done");
+        return;
+      }
+      index += 1;
+      renderQuestion();
+    }
+
+    el("selectAll").addEventListener("click", () => {
+      TABLES.forEach((n) => selected.add(n));
+      renderTables();
+      syncStart();
+    });
+    el("clearAll").addEventListener("click", () => {
+      selected.clear();
+      renderTables();
+      syncStart();
+    });
+    modeSeq.addEventListener("click", () => {
+      mode = "seq";
+      modeSeq.classList.add("on");
+      modeRand.classList.remove("on");
+    });
+    modeRand.addEventListener("click", () => {
+      mode = "rand";
+      modeRand.classList.add("on");
+      modeSeq.classList.remove("on");
+    });
+    startBtn.addEventListener("click", startPractice);
+    el("checkBtn").addEventListener("click", () => reveal("check"));
+    el("showBtn").addEventListener("click", () => reveal("show"));
+    el("nextBtn").addEventListener("click", nextQuestion);
+    el("backBtn").addEventListener("click", () => show("menu"));
+    el("doneBackBtn").addEventListener("click", () => show("menu"));
+    el("againBtn").addEventListener("click", startPractice);
+    answer.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!revealed) reveal("check");
+        else nextQuestion();
+      }
+    });
+
+    window.buildQuestions = buildQuestions;
+    renderTables();
+    syncStart();
+  </script>
+</body>
+</html>
