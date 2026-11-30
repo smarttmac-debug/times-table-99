@@ -232,9 +232,8 @@
         autocomplete="off"
         enterkeyhint="done"
         aria-label="答案">
-      <div class="btns btns-2" id="actionRow">
+      <div class="btns" id="actionRow">
         <button type="button" class="primary" id="checkBtn">對答案</button>
-        <button type="button" class="secondary" id="showBtn">看答案</button>
       </div>
       <div class="btns hidden" id="nextRow">
         <button type="button" class="primary" id="nextBtn">下一題</button>
@@ -363,18 +362,13 @@
       return Number(t);
     }
 
-    function reveal(kind) {
+    function reveal() {
       const item = queue[index];
       const typed = parseAnswer(answer.value);
       revealed = true;
       answer.disabled = true;
       actionRow.classList.add("hidden");
       nextRow.classList.remove("hidden");
-      if (kind === "show") {
-        feedback.className = "feedback show ok";
-        feedback.textContent = "正確答案是 " + item.product;
-        return;
-      }
       if (typed === item.product) {
         feedback.className = "feedback show ok";
         feedback.textContent = "答對了！答案是 " + item.product;
@@ -418,8 +412,7 @@
       modeSeq.classList.remove("on");
     });
     startBtn.addEventListener("click", startPractice);
-    el("checkBtn").addEventListener("click", () => reveal("check"));
-    el("showBtn").addEventListener("click", () => reveal("show"));
+    el("checkBtn").addEventListener("click", () => reveal());
     el("nextBtn").addEventListener("click", nextQuestion);
     el("backBtn").addEventListener("click", () => show("menu"));
     el("doneBackBtn").addEventListener("click", () => show("menu"));
@@ -427,7 +420,7 @@
     answer.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        if (!revealed) reveal("check");
+        if (!revealed) reveal();
         else nextQuestion();
       }
     });
