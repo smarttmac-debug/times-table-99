@@ -186,6 +186,59 @@
       margin: 0 0 22px;
       font-size: 1.1rem;
     }
+    .count-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+    .count-label {
+      font-weight: 700;
+      font-size: 1.1rem;
+      white-space: nowrap;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      margin: 0;
+    }
+    input[type="range"]:focus {
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      background: #efe9db;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      margin-top: -11px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 0;
+      box-shadow: 0 2px 8px rgba(31, 77, 58, 0.25);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 10px;
+      background: #efe9db;
+      border-radius: 999px;
+      border: 0;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 0;
+      box-shadow: 0 2px 8px rgba(31, 77, 58, 0.25);
+    }
     .hidden { display: none !important; }
     footer {
       text-align: center;
@@ -214,6 +267,12 @@
       <div class="modes">
         <button type="button" class="mode on" id="modeSeq" data-mode="seq">按照順序</button>
         <button type="button" class="mode" id="modeRand" data-mode="rand">隨機混合順序</button>
+      </div>
+
+      <p class="label">連續題數</p>
+      <div class="count-row">
+        <input type="range" id="countSlider" min="10" max="100" step="10" value="20" aria-label="本輪題數">
+        <span class="count-label" id="countLabel">本輪 20 題</span>
       </div>
 
       <button type="button" class="primary" id="startBtn" disabled>開始練習</button>
@@ -260,9 +319,11 @@
     const TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
     const selected = new Set();
     let mode = "seq";
+    let count = 20;
     let queue = [];
     let index = 0;
     let revealed = false;
+    let autoTimer = null;
 
     const el = (id) => document.getElementById(id);
     const menu = el("menu");
@@ -280,7 +341,11 @@
     const modeSeq = el("modeSeq");
     const modeRand = el("modeRand");
 
-    function buildQuestions(tables, order) {
+    function sameQ(x, y) {
+      return x && y && x.a === y.a && x.b === y.b;
+    }
+
+    function buildPool(tables) {
       const nums = [...tables].map(Number).filter((n) => TABLES.includes(n));
       nums.sort((a, b) => a - b);
       const items = [];
@@ -289,7 +354,36 @@
           items.push({ a, b, product: a * b });
         }
       }
-      if (order === "rand") shuffle(items);
+      return items;
+    }
+
+    function takeFromBag(bag, avoid) {
+      if (avoid && bag.length > 1 && sameQ(bag[0], avoid)) {
+        const i = bag.findIndex((q) => !sameQ(q, avoid));
+        if (i > 0) {
+          const tmp = bag[0];
+          bag[0] = bag[i];
+          bag[i] = tmp;
+        }
+      }
+      return bag.shift();
+    }
+
+    function buildQuestions(tables, order, n) {
+      const pool = buildPool(tables);
+      const total = Math.max(0, Number(n) || 0);
+      if (!pool.length || total === 0) return [];
+      if (order === "seq") {
+        const items = [];
+        for (let i = 0; i < total; i++) items.push(pool[i % pool.length]);
+        return items;
+      }
+      const items = [];
+      let bag = [];
+      for (let i = 0; i < total; i++) {
+        if (!bag.length) bag = shuffle(pool.slice());
+        items.push(takeFromBag(bag, items[items.length - 1] || null));
+      }
       return items;
     }
 
@@ -324,7 +418,15 @@
       menuHint.textContent = selected.size === 0 ? "請至少選一段再開始。" : "";
     }
 
+    function clearAuto() {
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+    }
+
     function show(view) {
+      if (view !== "quiz") clearAuto();
       menu.classList.toggle("hidden", view !== "menu");
       quiz.classList.toggle("hidden", view !== "quiz");
       done.classList.toggle("hidden", view !== "done");
@@ -335,7 +437,7 @@
         syncStart();
         return;
       }
-      queue = buildQuestions([...selected], mode);
+      queue = buildQuestions([...selected], mode, count);
       index = 0;
       show("quiz");
       renderQuestion();
@@ -344,7 +446,7 @@
     function renderQuestion() {
       const item = queue[index];
       revealed = false;
-      progress.textContent = "第 " + (index + 1) + " 題／共 " + queue.length + " 題";
+      progress.textContent = "第 " + (index + 1) + " / " + queue.length + " 題";
       question.textContent = item.a + " × " + item.b + " = ?";
       answer.value = "";
       answer.disabled = false;
@@ -363,25 +465,33 @@
     }
 
     function reveal() {
+      if (revealed) return;
       const item = queue[index];
       const typed = parseAnswer(answer.value);
       revealed = true;
       answer.disabled = true;
       actionRow.classList.add("hidden");
-      nextRow.classList.remove("hidden");
       if (typed === item.product) {
         feedback.className = "feedback show ok";
         feedback.textContent = "答對了！答案是 " + item.product;
+        nextRow.classList.add("hidden");
+        autoTimer = setTimeout(() => {
+          autoTimer = null;
+          nextQuestion();
+        }, 600);
       } else if (typed === null) {
         feedback.className = "feedback show bad";
         feedback.textContent = "請輸入數字。正確答案是 " + item.product;
+        nextRow.classList.remove("hidden");
       } else {
         feedback.className = "feedback show bad";
         feedback.textContent = "答錯了。正確答案是 " + item.product;
+        nextRow.classList.remove("hidden");
       }
     }
 
     function nextQuestion() {
+      clearAuto();
       if (index >= queue.length - 1) {
         el("doneSub").textContent = "一共練習了 " + queue.length + " 題。";
         show("done");
@@ -411,6 +521,15 @@
       modeRand.classList.add("on");
       modeSeq.classList.remove("on");
     });
+    const countSlider = el("countSlider");
+    const countLabel = el("countLabel");
+    function syncCount() {
+      count = Number(countSlider.value);
+      countLabel.textContent = "本輪 " + count + " 題";
+    }
+    countSlider.addEventListener("input", syncCount);
+    countSlider.addEventListener("change", syncCount);
+    syncCount();
     startBtn.addEventListener("click", startPractice);
     el("checkBtn").addEventListener("click", () => reveal());
     el("nextBtn").addEventListener("click", nextQuestion);
@@ -421,7 +540,7 @@
       if (e.key === "Enter") {
         e.preventDefault();
         if (!revealed) reveal();
-        else nextQuestion();
+        else if (!autoTimer) nextQuestion();
       }
     });
 
