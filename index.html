@@ -468,6 +468,15 @@
       if (revealed) return;
       const item = queue[index];
       const typed = parseAnswer(answer.value);
+      if (typed === null) {
+        feedback.className = "feedback show bad";
+        feedback.textContent = "請輸入數字";
+        nextRow.classList.add("hidden");
+        actionRow.classList.remove("hidden");
+        answer.disabled = false;
+        answer.focus();
+        return;
+      }
       revealed = true;
       answer.disabled = true;
       actionRow.classList.add("hidden");
@@ -479,10 +488,6 @@
           autoTimer = null;
           nextQuestion();
         }, 600);
-      } else if (typed === null) {
-        feedback.className = "feedback show bad";
-        feedback.textContent = "請輸入數字。正確答案是 " + item.product;
-        nextRow.classList.remove("hidden");
       } else {
         feedback.className = "feedback show bad";
         feedback.textContent = "答錯了。正確答案是 " + item.product;
